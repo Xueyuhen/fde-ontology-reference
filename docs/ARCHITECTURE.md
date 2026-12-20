@@ -90,13 +90,13 @@ erDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> Active: 订单履约中 (open / assigned)
-    Active --> Reassign: reassign_order\n(校验在职员工)
+    Active --> Reassign: reassign_order（校验在职员工）
     Reassign --> Active: assignee 更新
-    Active --> Closed: close_order\n(金额 < $3,000 且负责人非空)
-    Active --> PendingApproval: request_close_order\n(高价值订单 / 创建 ApprovalRequest)
-    PendingApproval --> PendingApproval: 自审拦截 (SoD)\n或重复提交拦截
-    PendingApproval --> Closed: approve_request\n(Approver 角色 + 非本人 + 二次校验)
-    PendingApproval --> Active: reject_request\n(驳回，订单保持原状)
+    Active --> Closed: close_order（金额 < $3,000 且负责人非空）
+    Active --> PendingApproval: request_close_order（创建 ApprovalRequest）
+    PendingApproval --> PendingApproval: 自审拦截 SoD 或重复提交拦截
+    PendingApproval --> Closed: approve_request（Approver + 非本人 + 二次校验）
+    PendingApproval --> Active: reject_request（驳回，订单保持原状）
     Closed --> [*]
 ```
 

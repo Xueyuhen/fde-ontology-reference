@@ -11,6 +11,8 @@
 
 **语言 / Language：** [中文](#中文说明) · [English](#english)
 
+> 📖 **零基础入门教程 / Beginner's Guide**：第一次接触本体或 Palantir Foundry？请直接阅读 **[《零基础读懂 FDE 本体工程：从全景架构到一步步实操》](docs/BEGINNER_GUIDE.md)**（含 SVG 全景架构图、6 张 Mermaid 流程图与逐按钮操作指南）。
+
 ---
 
 ## 中文说明
@@ -113,7 +115,7 @@ cd palantir-ontology-demo
 python run.py
 ```
 
-打开浏览器访问 **http://127.0.0.1:8000**。
+打开浏览器访问 **http://127.0.0.1:8000**。零基础同学建议对照 **[图文实操教程](docs/BEGINNER_GUIDE.md)** 逐层体验。
 
 ```bash
 python run.py --rebuild   # 重新执行数据管道并重建本体索引
@@ -274,7 +276,7 @@ cd palantir-ontology-demo
 python run.py
 ```
 
-Open **http://127.0.0.1:8000** in your browser.
+Open **http://127.0.0.1:8000** in your browser. New to Ontology? Follow the illustrated step-by-step guide in **[docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md)** (Chinese).
 
 ```bash
 python run.py --rebuild   # Re-run pipeline and rebuild ontology indexes

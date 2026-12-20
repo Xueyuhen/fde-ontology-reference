@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" font-family="system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="700" rx="16" fill="#f8fafc"/>
+  <text x="600" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">FDE 本体参考架构全景图（End-to-End Ontology Architecture）</text>
+  <text x="600" y="68" text-anchor="middle" font-size="14" fill="#475569">上游生产本体 · 下游共享本体 · 所有修改受 Action 与审批治理 · 全程留痕可审计</text>
+
+  <!-- Column 1: Sources -->
+  <rect x="30" y="100" width="190" height="470" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="30" y="100" width="190" height="42" rx="12" fill="#f59e0b"/>
+  <text x="125" y="127" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">① 数据源 Sources</text>
+
+  <rect x="44" y="160" width="162" height="76" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="125" y="184" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">公司 A 订单 CSV</text>
+  <text x="125" y="205" text-anchor="middle" font-size="11" fill="#78350f">746 行 · orderId</text>
+  <text x="125" y="223" text-anchor="middle" font-size="11" fill="#78350f">客户号：A56613925</text>
+
+  <rect x="44" y="248" width="162" height="76" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="125" y="272" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">公司 B 订单 CSV</text>
+  <text x="125" y="293" text-anchor="middle" font-size="11" fill="#78350f">746 行 · order_id</text>
+  <text x="125" y="311" text-anchor="middle" font-size="11" fill="#78350f">客户号：UUID</text>
+
+  <rect x="44" y="336" width="162" height="66" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="125" y="360" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">统一客户主表</text>
+  <text x="125" y="382" text-anchor="middle" font-size="11" fill="#78350f">59 个客户 · 双 ID 映射</text>
+
+  <rect x="44" y="414" width="162" height="76" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="125" y="438" text-anchor="middle" font-size="13" font-weight="600" fill="#92400e">员工 &amp; 履约中心</text>
+  <text x="125" y="459" text-anchor="middle" font-size="11" fill="#78350f">14 名员工（1 人已离职）</text>
+  <text x="125" y="477" text-anchor="middle" font-size="11" fill="#78350f">2 个履约中心</text>
+
+  <text x="125" y="535" text-anchor="middle" font-size="12" fill="#92400e">痛点：列名不同、日期不同、</text>
+  <text x="125" y="553" text-anchor="middle" font-size="12" fill="#92400e">客户体系不同，手工拼表易出错</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="222" y1="335" x2="252" y2="335" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 2: Pipeline -->
+  <rect x="256" y="100" width="190" height="470" rx="12" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="256" y="100" width="190" height="42" rx="12" fill="#a855f7"/>
+  <text x="351" y="127" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">② 管道 pipeline.py</text>
+
+  <rect x="270" y="160" width="162" height="80" rx="8" fill="#ffffff" stroke="#d8b4fe"/>
+  <text x="351" y="184" text-anchor="middle" font-size="13" font-weight="600" fill="#6b21a8">1. 各自清洗 Clean</text>
+  <text x="351" y="205" text-anchor="middle" font-size="11" fill="#581c87">统一列名 / 日期格式</text>
+  <text x="351" y="223" text-anchor="middle" font-size="11" fill="#581c87">剔除非空主键</text>
+
+  <rect x="270" y="254" width="162" height="80" rx="8" fill="#ffffff" stroke="#d8b4fe"/>
+  <text x="351" y="278" text-anchor="middle" font-size="13" font-weight="600" fill="#6b21a8">2. 关联客户 Join</text>
+  <text x="351" y="299" text-anchor="middle" font-size="11" fill="#581c87">两套客户号 → 统一客户</text>
+  <text x="351" y="317" text-anchor="middle" font-size="11" fill="#581c87">补齐 customer_name</text>
+
+  <rect x="270" y="348" width="162" height="80" rx="8" fill="#ffffff" stroke="#d8b4fe"/>
+  <text x="351" y="372" text-anchor="middle" font-size="13" font-weight="600" fill="#6b21a8">3. 合并 Union</text>
+  <text x="351" y="393" text-anchor="middle" font-size="11" fill="#581c87">1,492 行统一订单</text>
+  <text x="351" y="411" text-anchor="middle" font-size="11" fill="#581c87">按来源分配履约中心</text>
+
+  <rect x="270" y="442" width="162" height="80" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="351" y="466" text-anchor="middle" font-size="13" font-weight="700" fill="#6b21a8">4. 物化数据集</text>
+  <text x="351" y="487" text-anchor="middle" font-size="11" fill="#581c87">output/all_orders.csv</text>
+  <text x="351" y="505" text-anchor="middle" font-size="11" fill="#581c87">+ SQLite 数据集表</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="448" y1="335" x2="478" y2="335" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 3: Ontology -->
+  <rect x="482" y="90" width="250" height="490" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="482" y="90" width="250" height="44" rx="14" fill="#2563eb"/>
+  <text x="607" y="118" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">③ 本体层 ontology.py</text>
+
+  <rect x="496" y="150" width="222" height="96" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="607" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">5 类业务对象 Object Types</text>
+  <text x="607" y="193" text-anchor="middle" font-size="11" fill="#1e3a8a">Order（订单）/ Customer（客户）</text>
+  <text x="607" y="211" text-anchor="middle" font-size="11" fill="#1e3a8a">Employee（员工）/ Facility（仓库）</text>
+  <text x="607" y="229" text-anchor="middle" font-size="11" fill="#1e3a8a">ApprovalRequest（审批单）</text>
+
+  <rect x="496" y="258" width="222" height="68" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="607" y="280" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">派生属性 Derived Properties</text>
+  <text x="607" y="301" text-anchor="middle" font-size="11" fill="#1e3a8a">total_amount = 数量 × 单价</text>
+  <text x="607" y="317" text-anchor="middle" font-size="11" fill="#1e3a8a">risk_level = 按状态与到期天数分档</text>
+
+  <rect x="496" y="338" width="222" height="68" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="607" y="360" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">4 类关系 Link Types</text>
+  <text x="607" y="381" text-anchor="middle" font-size="11" fill="#1e3a8a">客户 1─N 订单 · 员工 1─N 订单</text>
+  <text x="607" y="397" text-anchor="middle" font-size="11" fill="#1e3a8a">仓库 1─N 订单 · 订单 1─N 审批单</text>
+
+  <rect x="496" y="418" width="222" height="64" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="607" y="440" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">共享对象集合 Object Sets</text>
+  <text x="607" y="461" text-anchor="middle" font-size="11" fill="#1e3a8a">高危未指派 / 高价值未关闭 / 待审批</text>
+
+  <rect x="496" y="494" width="222" height="66" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="607" y="516" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">模型变更审批 Schema Proposals</text>
+  <text x="607" y="537" text-anchor="middle" font-size="11" fill="#1e3a8a">提案 → 管理员审批 → 版本升级物化</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="734" y1="335" x2="764" y2="335" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 4: Apps & Governance -->
+  <rect x="768" y="100" width="190" height="470" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="768" y="100" width="190" height="42" rx="12" fill="#14b8a6"/>
+  <text x="863" y="127" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">④ 应用与治理</text>
+
+  <rect x="782" y="158" width="162" height="86" rx="8" fill="#ffffff" stroke="#5eead4"/>
+  <text x="863" y="180" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">Workshop 仪表盘</text>
+  <text x="863" y="201" text-anchor="middle" font-size="11" fill="#134e4a">筛选 → Object Set 变量</text>
+  <text x="863" y="219" text-anchor="middle" font-size="11" fill="#134e4a">KPI / 饼图 / 柱图 / 表格</text>
+  <text x="863" y="235" text-anchor="middle" font-size="10" fill="#0f766e">static/ · server.py</text>
+
+  <rect x="782" y="256" width="162" height="96" rx="8" fill="#ffffff" stroke="#5eead4"/>
+  <text x="863" y="278" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">业务审批 Approvals</text>
+  <text x="863" y="299" text-anchor="middle" font-size="11" fill="#134e4a">≥ $3,000 关闭需审批</text>
+  <text x="863" y="317" text-anchor="middle" font-size="11" fill="#134e4a">职责分离：不能自审</text>
+  <text x="863" y="335" text-anchor="middle" font-size="11" fill="#134e4a">批准时二次校验</text>
+
+  <rect x="782" y="364" width="162" height="76" rx="8" fill="#ffffff" stroke="#5eead4"/>
+  <text x="863" y="386" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">血缘图谱 lineage.py</text>
+  <text x="863" y="407" text-anchor="middle" font-size="11" fill="#134e4a">全局拓扑 / 字段级血缘</text>
+  <text x="863" y="425" text-anchor="middle" font-size="11" fill="#134e4a">单订单实例血缘</text>
+
+  <rect x="782" y="452" width="162" height="76" rx="8" fill="#ffffff" stroke="#5eead4"/>
+  <text x="863" y="474" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">审计日志 Audit Log</text>
+  <text x="863" y="495" text-anchor="middle" font-size="11" fill="#134e4a">谁 / 什么角色 / 何时</text>
+  <text x="863" y="513" text-anchor="middle" font-size="11" fill="#134e4a">before → after 变更值</text>
+
+  <!-- Arrow 3->5 (bottom curved) and 5->3 -->
+  <path d="M 607 582 L 607 620 L 1083 620 L 1083 576" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="720" y="606" width="220" height="26" rx="13" fill="#e2e8f0"/>
+  <text x="830" y="624" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">共享同一套对象、关系与 Action 定义</text>
+
+  <!-- Column 5: Agent -->
+  <rect x="988" y="100" width="182" height="470" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="988" y="100" width="182" height="42" rx="12" fill="#6366f1"/>
+  <text x="1079" y="127" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">⑤ Agent agent.py</text>
+
+  <rect x="1000" y="160" width="158" height="90" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+  <text x="1079" y="183" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">工具清单 Manifest</text>
+  <text x="1079" y="204" text-anchor="middle" font-size="11" fill="#312e81">8 个白名单工具</text>
+  <text x="1079" y="222" text-anchor="middle" font-size="11" fill="#312e81">JSON Schema 描述</text>
+  <text x="1079" y="239" text-anchor="middle" font-size="10" fill="#4338ca">禁止任意 SQL</text>
+
+  <rect x="1000" y="264" width="158" height="96" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+  <text x="1079" y="287" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">大模型 / 离线规划</text>
+  <text x="1079" y="308" text-anchor="middle" font-size="11" fill="#312e81">DeepSeek / OpenAI 兼容</text>
+  <text x="1079" y="326" text-anchor="middle" font-size="11" fill="#312e81">Function Calling</text>
+  <text x="1079" y="344" text-anchor="middle" font-size="11" fill="#312e81">失败自动离线兜底</text>
+
+  <rect x="1000" y="374" width="158" height="96" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+  <text x="1079" y="397" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">统一工具入口</text>
+  <text x="1079" y="418" text-anchor="middle" font-size="11" fill="#312e81">invoke_tool()</text>
+  <text x="1079" y="436" text-anchor="middle" font-size="11" fill="#312e81">角色权限 + Guardrails</text>
+  <text x="1079" y="454" text-anchor="middle" font-size="11" fill="#312e81">工具调用日志 Trace</text>
+
+  <text x="1079" y="510" text-anchor="middle" font-size="11" fill="#3730a3">人点按钮和 AI 调工具</text>
+  <text x="1079" y="528" text-anchor="middle" font-size="11" fill="#3730a3">走同一套治理规则</text>
+
+  <!-- Bottom banner -->
+  <rect x="30" y="648" width="1140" height="36" rx="8" fill="#0f172a"/>
+  <text x="600" y="671" text-anchor="middle" font-size="13" font-weight="600" fill="#f8fafc">核心原则：本体是唯一的业务语义枢纽 —— 管道生产它，Workshop 展示它，审批约束它，血缘追踪它，Agent 也只能通过它安全操作业务</text>
+</svg>
