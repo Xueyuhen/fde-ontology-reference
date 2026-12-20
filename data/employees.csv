@@ -1,0 +1,15 @@
+employee_id,name,role,active,home_facility_id
+EMP-001,Laverne Koss,fulfillment_specialist,true,FAC-EAST
+EMP-002,Kristen Mohr,fulfillment_specialist,true,FAC-WEST
+EMP-003,Alex Rivera,fulfillment_specialist,true,FAC-EAST
+EMP-004,Jordan Lee,fulfillment_specialist,true,FAC-WEST
+EMP-005,Sam Chen,fulfillment_lead,true,FAC-EAST
+EMP-006,Alfredo Bins,fulfillment_specialist,true,FAC-EAST
+EMP-007,Erick Quigley,fulfillment_specialist,true,FAC-WEST
+EMP-008,Gail Weber,fulfillment_specialist,true,FAC-EAST
+EMP-009,John Dooley,fulfillment_specialist,true,FAC-WEST
+EMP-010,Latoya Gulgowski,fulfillment_specialist,true,FAC-EAST
+EMP-011,Lela Kemmer,fulfillment_specialist,true,FAC-WEST
+EMP-012,Lorraine Bahringer,fulfillment_specialist,true,FAC-EAST
+EMP-013,Taylor Hilll,fulfillment_specialist,true,FAC-WEST
+EMP-014,Former Employee,former_staff,false,FAC-EAST

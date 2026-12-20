@@ -1,0 +1,2 @@
+# Zero third-party dependencies.
+# Requires Python 3.10+ (standard library only: sqlite3, http.server, json, csv, urllib).

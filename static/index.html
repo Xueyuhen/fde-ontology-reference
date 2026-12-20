@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FDE Ontology Reference · Palantir Foundry 本体架构示例</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">P</div>
+      <div>
+        <div class="brand-title">FDE Ontology Reference <span class="tag" id="viewTag">Part 3 · Workshop</span></div>
+        <div class="brand-sub">集成 → 本体建模（含模型审批）→ 业务应用 → 业务审批与血缘 → Agent 接入</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="role-label">
+        当前操作人 / 角色:
+        <select id="userSelect">
+          <option value="manager-1" data-role="fulfillment_manager">manager-1 · 履约经理</option>
+          <option value="approver-1" data-role="approver">approver-1 · 履约主管 (可审批)</option>
+          <option value="admin-1" data-role="ontology_admin">admin-1 · 本体管理员</option>
+          <option value="viewer-1" data-role="viewer">viewer-1 · 只读观察员</option>
+        </select>
+      </label>
+      <button id="resetBtn" class="btn btn-ghost" title="清空审批、审计、模型变更与对象修改，恢复初始状态">重置演示数据</button>
+    </div>
+  </header>
+
+  <nav class="flow-strip" aria-label="架构层级切换">
+    <button class="flow-node" data-view="pipeline" title="数据管道：清洗、Join、Union 与主数据集成">
+      <span class="flow-step">Part 1 · 数据管道</span>
+      <code>all_orders</code> (<strong id="flowDsCount">-</strong> 行)
+    </button>
+    <span class="flow-arrow">→</span>
+    <button class="flow-node" data-view="ontology" title="本体建模：5 类对象、4 类关系、派生属性与模型变更审批">
+      <span class="flow-step">Part 2 · 本体建模</span>
+      v<strong id="flowOntVersion">1</strong> · <strong id="flowObjCount">-</strong> Orders
+    </button>
+    <span class="flow-arrow">→</span>
+    <button class="flow-node" data-view="objectset" title="查看当前筛选生成的 Object Set 变量定义">
+      <span class="flow-step">Object Set</span>
+      Filtered: <strong id="flowCount">-</strong>
+    </button>
+    <span class="flow-arrow">→</span>
+    <button class="flow-node active" data-view="workshop" title="Workshop 履约仪表盘">
+      <span class="flow-step">Part 3 · 业务应用</span>
+      Workshop
+    </button>
+    <span class="flow-arrow">+</span>
+    <button class="flow-node" data-view="actions" title="业务审批队列、治理动作、AIP 与审计日志">
+      <span class="flow-step">Part 4 · 审批与治理</span>
+      待审批 <strong id="flowPendingCount">0</strong> · 审计 <strong id="flowAuditCount">0</strong>
+    </button>
+    <span class="flow-arrow">→</span>
+    <button class="flow-node" data-view="lineage" title="全链路数据血缘、字段级血缘与转换规则">
+      <span class="flow-step">血缘图谱</span>
+      Lineage
+    </button>
+    <span class="flow-arrow">→</span>
+    <button class="flow-node" data-view="agent" title="Agent 工具清单、对话调试与调用审计">
+      <span class="flow-step">Agent 接入</span>
+      Tools / Trace
+    </button>
+  </nav>
+
+  <div class="layout">
+    <aside class="sidebar" id="filterSidebar">
+      <div class="panel-header">
+        <h2>筛选面板 (Filter List)</h2>
+        <button id="clearFiltersBtn" class="btn-link">清空</button>
+      </div>
+      <p class="hint">筛选生成唯一的 <code>Filtered Orders</code> 变量，同步驱动所有组件。</p>
+
+      <div class="filter-group">
+        <label>共享 Object Set (Saved Sets)</label>
+        <div class="saved-set-list">
+          <button class="btn btn-sm" data-saved-set="high_risk_unassigned">高危未指派订单</button>
+          <button class="btn btn-sm" data-saved-set="high_value_active">高价值未关闭 (≥$3k)</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label>订单状态 (Status)</label>
+        <div id="statusFilters" class="check-list">
+          <label><input type="checkbox" value="open"> <span class="badge badge-open">open</span> 待分配</label>
+          <label><input type="checkbox" value="assigned"> <span class="badge badge-assigned">assigned</span> 已分配</label>
+          <label><input type="checkbox" value="closed"> <span class="badge badge-closed">closed</span> 已关闭</label>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label>商品名称 (Item Name)</label>
+        <div id="itemFilters" class="check-list scrollable"></div>
+      </div>
+
+      <div class="filter-group">
+        <label for="facilityFilter">履约中心 (Facility)</label>
+        <select id="facilityFilter"><option value="">全部履约中心</option></select>
+      </div>
+
+      <div class="filter-group">
+        <label for="assigneeFilter">负责人 (Assignee)</label>
+        <select id="assigneeFilter"><option value="">全部负责人</option></select>
+        <label class="checkbox-row"><input type="checkbox" id="unassignedOnly"> 仅看无负责人</label>
+        <label class="checkbox-row"><input type="checkbox" id="highValueOnly"> 仅看高价值 (≥ $3,000)</label>
+      </div>
+
+      <div class="filter-group">
+        <label for="maxDaysFilter">距到期天数 ≤ <strong id="maxDaysVal">不限</strong></label>
+        <input type="range" id="maxDaysFilter" min="0" max="90" value="90" step="1">
+        <div class="range-marks"><span>0 天</span><span>7 天(高危)</span><span>90 天</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Part 1 · Pipeline Builder -->
+      <section id="view-pipeline" class="view-section">
+        <div class="view-heading">
+          <div>
+            <h2>Part 1 · 数据管道 (Pipeline Builder)</h2>
+            <p class="muted">清洗两套异构订单 → 关联客户主表 → Union → 集成员工与履约中心主数据 → 物化 <code>all_orders</code>。</p>
+          </div>
+          <button id="runPipelineBtn" class="btn btn-primary">重新运行管道 (Deploy)</button>
+        </div>
+        <div class="card">
+          <div class="card-title">1. 原始数据源 (Systems of Record)</div>
+          <div id="rawSourcesGrid" class="raw-sources-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">2. 管道执行日志 (Build &amp; Deploy Log)</div>
+          <pre id="pipelineLogs" class="log-box">启动时已自动构建。点击右上角“重新运行管道”查看实时步骤。</pre>
+        </div>
+        <div class="card">
+          <div class="card-title">3. 物化输出预览：<code>all_orders</code> <span class="muted" id="allOrdersMeta"></span></div>
+          <div class="table-wrap"><table><thead><tr id="allOrdersHead"></tr></thead><tbody id="allOrdersBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- Part 2 · Ontology Manager -->
+      <section id="view-ontology" class="view-section">
+        <div class="view-heading">
+          <div>
+            <h2>Part 2 · 本体建模 (Ontology Manager) <span class="tag" id="ontologyVersionTag">v1</span></h2>
+            <p class="muted">5 类 Object Type、4 类 Link Type、派生属性，以及受审批治理的模型变更 (Schema Proposals)。</p>
+          </div>
+          <button id="reindexBtn" class="btn btn-primary">重新索引本体 (Index)</button>
+        </div>
+        <div id="ontologySyncBanner" class="sync-banner"></div>
+        <div class="card">
+          <div class="card-title">对象关系网络 (Object &amp; Link Types)</div>
+          <div id="objectNetworkGrid" class="schema-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">属性定义与派生规则 (Properties &amp; Derived Properties)</div>
+          <div id="schemaOutput" class="schema-grid"></div>
+          <pre id="ontologyLogs" class="log-box" style="margin-top:12px;"></pre>
+        </div>
+        <div class="card">
+          <div class="card-title">本体模型变更提案 (Ontology Branch / Schema Proposals)</div>
+          <p class="hint" style="margin-top:0;">模拟 Foundry 本体分支：经理提交新增属性提案 → 本体管理员 (admin-1) 审批合并 → 自动物化新列并升级本体版本（作者不能自审）。</p>
+          <div class="proposal-form">
+            <select id="propObjectType"><option value="Order">Order</option><option value="Customer">Customer</option><option value="Employee">Employee</option><option value="Facility">Facility</option></select>
+            <input type="text" id="propName" placeholder="属性名 (如 customer_tier)">
+            <input type="text" id="propLabel" placeholder="显示名 (如 客户等级)">
+            <select id="propType"><option value="string">string</option><option value="integer">integer</option><option value="double">double</option><option value="boolean">boolean</option><option value="date">date</option></select>
+            <input type="text" id="propDesc" placeholder="业务说明">
+            <button id="proposePropBtn" class="btn btn-primary">提交模型提案</button>
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>提案 ID</th><th>目标对象</th><th>新增属性</th><th>类型</th><th>作者</th><th>状态</th><th>审批人 / 意见</th><th>操作</th></tr></thead>
+              <tbody id="schemaProposalsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Part 3 · Workshop -->
+      <section id="view-workshop" class="view-section active">
+        <section class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">筛选后订单总数</div><div class="kpi-value" id="kpiTotal">-</div><div class="kpi-sub">Filtered Object Set</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">待分配 (Open)</div><div class="kpi-value" id="kpiOpen">-</div><div class="kpi-sub">无负责人: <span id="kpiUnassigned">-</span></div></div>
+          <div class="kpi-card danger"><div class="kpi-label">7 天内到期风险</div><div class="kpi-value" id="kpiRisk">-</div><div class="kpi-sub">未关闭且 ≤ 7 天</div></div>
+          <div class="kpi-card success"><div class="kpi-label">高价值未关闭 (≥$3k)</div><div class="kpi-value" id="kpiHighValue">-</div><div class="kpi-sub">已关闭: <span id="kpiClosed">-</span></div></div>
+        </section>
+        <section class="charts-row">
+          <div class="card chart-card"><div class="card-title">按状态分布 (Group by Status)</div><div id="pieChart" class="chart-body"></div></div>
+          <div class="card chart-card wide"><div class="card-title">距到期天数风险视图 (Days Until Due × Status)</div><div id="barChart" class="chart-body"></div></div>
+        </section>
+        <section class="workspace-row">
+          <div class="card table-card">
+            <div class="card-header">
+              <div class="card-title">订单对象表 (Object Table) <span class="muted" id="tableCount"></span></div>
+              <div class="table-controls">
+                <label>排序:
+                  <select id="sortBy">
+                    <option value="days_until_due">Days Until Due</option>
+                    <option value="total_amount">Total Amount</option>
+                    <option value="item_name">Item Name</option>
+                    <option value="customer_name">Customer Name</option>
+                    <option value="status">Status</option>
+                  </select>
+                </label>
+                <button id="sortDirBtn" class="btn btn-sm">升序 ↑</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Item</th><th>Status</th><th>Risk</th><th>Assignee</th><th>Facility</th><th class="num">Days</th><th class="num">Amount</th></tr></thead>
+                <tbody id="ordersTbody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="pageInfo" class="muted"></span>
+              <div class="pager"><button id="prevPage" class="btn btn-sm">上一页</button><button id="nextPage" class="btn btn-sm">下一页</button></div>
+            </div>
+          </div>
+          <div class="card detail-card">
+            <div class="card-title">订单详情 (Active Object)</div>
+            <div id="detailEmpty" class="empty-state">点击左侧表格中的任意一行，查看详情、执行 Action 或查看实例血缘。</div>
+            <div id="detailContent" class="hidden">
+              <div class="detail-title-row"><h3 id="detailItem"></h3><span id="detailStatus"></span></div>
+              <div class="detail-id"><code id="detailId"></code></div>
+              <div class="button-group">
+                <button id="reassignBtn" class="btn btn-primary">Reassign</button>
+                <button id="closeBtn" class="btn btn-success">Close</button>
+                <button id="requestCloseBtn" class="btn">申请关闭审批</button>
+              </div>
+              <div id="actionGuardHint" class="guard-hint"></div>
+              <div class="prop-list" id="propList"></div>
+              <div class="link-box">
+                <div class="link-title">关联对象 (Linked Objects)</div>
+                <div id="linkedCustomer"></div>
+                <div id="linkedEmployee" style="margin-top:6px;"></div>
+                <div id="linkedFacility" style="margin-top:6px;"></div>
+                <div id="linkedApprovals" style="margin-top:6px;"></div>
+              </div>
+              <button id="viewInstanceLineageBtn" class="btn btn-ghost" style="margin-top:10px;">查看该订单的端到端血缘与审计 →</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Part 4 · Approvals, Actions & Audit -->
+      <section id="view-actions" class="view-section">
+        <div class="view-heading">
+          <div>
+            <h2>Part 4 · 业务审批 (Approvals)、治理动作与审计</h2>
+            <p class="muted">高价值订单 (≥ $3,000) 关闭需提交 ApprovalRequest；审批人须具备 Approver 角色且不能自审，批准时二次校验订单状态。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">审批工作台 (Approval Queue)</div>
+            <div class="table-controls">
+              <label>状态:
+                <select id="approvalStatusFilter">
+                  <option value="pending">待审批 (pending)</option>
+                  <option value="approved">已批准 (approved)</option>
+                  <option value="rejected">已驳回 (rejected)</option>
+                  <option value="">全部</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Approval ID</th><th>申请内容</th><th>目标订单</th><th>申请人</th><th>原因</th><th>状态</th><th>审批人 / 意见</th><th>操作</th></tr></thead>
+              <tbody id="approvalsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">已注册的 Ontology Actions</div>
+          <div id="actionDefsGrid" class="schema-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">AIP 风险洞察 Agent</div>
+          <div class="aip-header">
+            <p class="muted" style="margin:0;">复用同一 Order Object Set 与 Action 层，按团队负载生成转派建议并写回。</p>
+            <div class="aip-actions"><button id="aipAnalyzeBtn" class="btn">分析当前风险</button><button id="aipExecuteBtn" class="btn btn-primary" disabled>一键执行前 20 条转派</button></div>
+          </div>
+          <div id="aipOutput" class="aip-output"><div class="empty-state small">点击“分析当前风险”生成转派建议。</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Action 审计日志 (含审批关联与前后值)</div>
+          <div class="table-wrap audit-wrap">
+            <table>
+              <thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>Action</th><th>对象 ID</th><th>审批单</th><th>结果</th><th>说明</th><th>变更前 → 变更后</th></tr></thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lineage Graph -->
+      <section id="view-lineage" class="view-section">
+        <div class="view-heading">
+          <div>
+            <h2>全链路血缘图谱 (End-to-End Lineage)</h2>
+            <p class="muted">源系统 → 管道转换 → 数据集 → 本体对象/派生属性 → 应用与 Agent。点击任意节点查看转换规则与字段级血缘。</p>
+          </div>
+        </div>
+        <div class="kpi-row" id="lineageStats"></div>
+        <div class="card">
+          <div class="card-title">架构血缘拓扑 (点击节点查看详情)</div>
+          <div id="lineageGraph" class="lineage-graph"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">节点详情与字段级血缘 (Field-Level Lineage)</div>
+          <div id="lineageNodeDetail" class="hint">点击上方节点查看详情。</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>本体字段</th><th>上游来源字段</th><th>转换 / 派生规则</th></tr></thead>
+              <tbody id="fieldLineageBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Agent Integration -->
+      <section id="view-agent" class="view-section">
+        <div class="view-heading">
+          <div>
+            <h2>Agent 接入与调试 (Ontology Tools)</h2>
+            <p class="muted">外部 Agent 通过 Manifest 发现工具，统一经受治理入口完成查询、遍历、审批、血缘查询与写回。</p>
+          </div>
+          <span id="agentModeBadge" class="badge badge-assigned">检测运行模式...</span>
+        </div>
+        <div class="agent-layout">
+          <div class="card agent-chat-card">
+            <div class="card-title">Agent 控制台</div>
+            <div id="agentMessages" class="agent-messages">
+              <div class="agent-msg assistant">你好，我是本体 Agent。除了查询订单和客户，我还可以查询“待审批申请”、“这笔订单的血缘”，或在权限允许时提交/处理审批。</div>
+            </div>
+            <div class="agent-samples">
+              <button class="btn btn-sm" data-agent-sample="unassigned">未指派订单</button>
+              <button class="btn btn-sm" data-agent-sample="risk">高危订单</button>
+              <button class="btn btn-sm" data-agent-sample="customer">订单 → 客户</button>
+              <button class="btn btn-sm" data-agent-sample="customerOrders">客户 → 订单</button>
+              <button class="btn btn-sm" data-agent-sample="reassign">转派订单</button>
+              <button class="btn btn-sm" data-agent-sample="close">关闭订单</button>
+              <button class="btn btn-sm" data-agent-sample="approvals">待审批</button>
+              <button class="btn btn-sm" data-agent-sample="lineage">订单血缘</button>
+            </div>
+            <div class="agent-input-row">
+              <input type="text" id="agentInput" placeholder="输入自然语言指令，Enter 发送">
+              <button id="agentSendBtn" class="btn btn-primary">发送</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">工具调用链 (Tool Trace)</div>
+            <div id="agentTrace" class="agent-trace"><div class="empty-state small">发送指令后展示工具调用详情。</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">外部 Agent 接入 (Tool Manifest &amp; HTTP API)</div>
+          <div id="agentToolsGrid" class="schema-grid"></div>
+          <pre id="agentCurlExample" class="log-box" style="margin-top:12px;"></pre>
+        </div>
+        <div class="card">
+          <div class="card-title">Agent 工具调用审计</div>
+          <div class="table-wrap audit-wrap">
+            <table>
+              <thead><tr><th>时间</th><th>Agent</th><th>角色</th><th>工具</th><th>耗时</th><th>结果</th><th>摘要 / 参数</th></tr></thead>
+              <tbody id="agentToolLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="objectSetModal" class="modal-overlay hidden">
+    <div class="modal wide-modal">
+      <div class="modal-header"><h3>Object Set 变量定义 (Filtered Orders)</h3><button class="modal-close" data-close="objectSetModal">×</button></div>
+      <p class="muted">表格、图表和 Agent 共享同一个派生 Object Set，确保数字一致。</p>
+      <div class="form-group"><label>筛选条件 (Filters)</label><pre id="objectSetJson" class="log-box"></pre></div>
+      <div class="form-group"><label>命中对象数</label><strong id="objectSetCount" style="font-size:18px;">-</strong> 个 Order 对象</div>
+      <div class="modal-footer"><button class="btn" data-close="objectSetModal">关闭</button><button id="gotoWorkshopBtn" class="btn btn-primary">前往 Workshop</button></div>
+    </div>
+  </div>
+
+  <div id="reassignModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3>执行 Action: Reassign Order</h3><button class="modal-close" data-close="reassignModal">×</button></div>
+      <p class="muted">目标订单: <code id="modalOrderId"></code></p>
+      <div class="form-group"><label>选择新的负责人 (仅显示在职员工)</label><select id="modalAssigneeSelect"></select></div>
+      <div class="modal-footer"><button class="btn" data-close="reassignModal">取消</button><button id="confirmReassignBtn" class="btn btn-primary">提交转派</button></div>
+    </div>
+  </div>
+
+  <div id="requestCloseModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header"><h3>提交关闭审批 (Request Close Order)</h3><button class="modal-close" data-close="requestCloseModal">×</button></div>
+      <p class="muted">目标订单: <code id="requestOrderId"></code></p>
+      <div class="form-group"><label>关闭原因 (Reason)</label><input type="text" id="requestReason" placeholder="例如：客户已签收，履约完成"></div>
+      <div class="modal-footer"><button class="btn" data-close="requestCloseModal">取消</button><button id="confirmRequestCloseBtn" class="btn btn-primary">提交审批</button></div>
+    </div>
+  </div>
+
+  <div id="instanceLineageModal" class="modal-overlay hidden">
+    <div class="modal wide-modal">
+      <div class="modal-header"><h3>实例级血缘与治理历史 (Instance Lineage)</h3><button class="modal-close" data-close="instanceLineageModal">×</button></div>
+      <div id="instanceLineageContent"></div>
+      <div class="modal-footer"><button class="btn" data-close="instanceLineageModal">关闭</button></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
