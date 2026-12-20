@@ -1,5 +1,7 @@
 # FDE 本体参考架构设计文档
 
+> 原版业务案例与订单数据集源自 Emmanuel Oyekanlu（[@manuelbomi](https://github.com/manuelbomi)）的 Palantir Foundry 四部曲教程（MIT License），详见根目录 `README.md` 的“原版来源与致谢”。本文所述审批流、模型提案、三级血缘与 Agent 工具层为本仓库的扩展实现。
+
 本文深入说明本仓库的领域模型、审批状态机、血缘模型、Agent 安全边界，以及如何将该模式迁移到其他行业或 Palantir Foundry 平台。
 
 ---
